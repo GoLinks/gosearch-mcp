@@ -5,7 +5,7 @@ GOSEARCH_API_URL = "https://api.gosearch.ai"
 
 http_client = httpx.AsyncClient(
     base_url=GOSEARCH_API_URL,
-    timeout=30,
+    timeout=120,
 )
 
 

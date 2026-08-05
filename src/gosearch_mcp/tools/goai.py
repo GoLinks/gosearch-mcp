@@ -11,23 +11,23 @@ from gosearch_mcp.client import get_authorization_header, http_client
 class Link(BaseModel):
     title: str = "Unknown source"
     url: str = ""
-    service_name: str = "Unknown"
+    service: str = ""
+    service_name: str = ""
 
-
-class Chat(BaseModel):
-    type: str = ""
-    message: str = ""
-    links: list[Link] = []
+    @property
+    def source_name(self) -> str:
+        return self.service or self.service_name or "Unknown"
 
 
 class Completion(BaseModel):
     message: str = ""
-    chat: Chat = Chat()
+    links: list[Link] = []
 
 
 class GoAIResponse(BaseModel):
     completion: Completion = Completion()
-    conversation_id: str | None = None
+    conversation_id: int | str | None = None
+    links: list[Link] = []
 
 
 async def goai_response(
@@ -35,7 +35,7 @@ async def goai_response(
     ephemeral: Annotated[bool, Field(description="If true, single response without creating a conversation.")] = True,
     ctx: Context | None = None,
 ) -> str:
-    """Ask GoAI a question via the GoSearch /goai/response API
+    """Ask GoAI a question via the GoSearch /goai/v2/response API
     (https://www.gosearch.ai). GoAI generates an answer grounded in the
     user's organization knowledge base (the same content surfaced by the
     search tool) and returns the answer with citations.
@@ -52,7 +52,7 @@ async def goai_response(
 
     try:
         response = await http_client.post(
-            "/goai/response",
+            "/goai/v2/response",
             data=data,
             headers={"Authorization": authorization},
         )
@@ -67,7 +67,7 @@ async def goai_response(
         raise RuntimeError("GoSearch rate limit exceeded. Please try again later.")
     if response.status_code != 200:
         raise RuntimeError(
-            f"GoSearch /goai/response API returned status {response.status_code}: "
+            f"GoSearch /goai/v2/response API returned status {response.status_code}: "
             f"{response.text[:500]}"
         )
 
@@ -75,19 +75,21 @@ async def goai_response(
 
 
 def format_response(data: GoAIResponse) -> str:
-    message = data.completion.chat.message or data.completion.message
+    message = data.completion.message
     if not message:
         return "No response received."
 
     cited = {int(m) for m in re.findall(r"!\[(\d+)\]", message)}
 
-    links = data.completion.chat.links
+    # v2 returns the cited resources on the completion
+    links = data.completion.links or data.links
     if cited and links:
         sources = []
         for i in sorted(cited):
             if i <= len(links):
                 link = links[i - 1]
-                sources.append(f"  [{i}] {link.title}\n      Source: {link.service_name}\n      URL: {link.url}")
-        return f"{message}\n\nSources:\n\n" + "\n\n".join(sources)
+                sources.append(f"  [{i}] {link.title}\n      Source: {link.source_name}\n      URL: {link.url}")
+        if sources:
+            return f"{message}\n\nSources:\n\n" + "\n\n".join(sources)
 
     return message
