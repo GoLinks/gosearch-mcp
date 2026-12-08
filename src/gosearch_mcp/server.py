@@ -80,6 +80,14 @@ async def openai_apps_challenge(request: Request) -> PlainTextResponse:
     return PlainTextResponse(OPENAI_APPS_CHALLENGE_TOKEN)
 
 
+MUSE_CHALLENGE_TOKEN = "c7dbcebfb08f14f64df289daca0726e0a245d8ae66ebd4edd646c629adb36a1f"
+
+
+@mcp.custom_route(f"/.well-known/muse-challenge/{MUSE_CHALLENGE_TOKEN}", methods=["GET"])
+async def muse_challenge(request: Request) -> PlainTextResponse:
+    return PlainTextResponse(f"muse-challenge={MUSE_CHALLENGE_TOKEN}")
+
+
 @mcp.custom_route("/.well-known/oauth-protected-resource", methods=["GET"])
 async def oauth_protected_resource_metadata(request: Request) -> JSONResponse:
     return JSONResponse(
