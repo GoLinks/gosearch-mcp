@@ -39,12 +39,15 @@ async def search(
     service: Annotated[str | None, Field(description="Filter by service name (e.g. google-drive, slack, jira).")] = None,
     ctx: Context | None = None,
 ) -> str:
-    """Search the user's GoSearch workspace via the GoSearch /search API
-    (https://www.gosearch.ai). Returns results from the connected SaaS apps
-    (Google Drive, Slack, Jira, Notion, etc.) that the user has access to.
+    """Search the user's GoSearch workspace and personal connectors via the
+    GoSearch /search API (https://www.gosearch.ai). Returns results from the
+    organization's connected SaaS apps (Google Drive, Slack, Jira, Notion,
+    etc.) and from the user's own connected accounts (e.g. Gmail, calendar,
+    personal Drive), limited to what the user has access to.
 
-    Use when the user asks to find documents, conversations, tickets, or
-    other content across their organization's connected tools. Read-only.
+    Use when the user asks to find documents, conversations, emails,
+    meetings, tickets, or other content across their connected tools.
+    Read-only.
     """
     if ctx is None:
         raise PermissionError("Missing request context.")
@@ -52,7 +55,7 @@ async def search(
 
     params = {
         k: v
-        for k, v in {"q": query, "service": service, "limit": 10}.items()
+        for k, v in {"q": query, "service": service, "connector": "all", "categorize": "false", "limit": 10}.items()
         if v is not None
     }
 
