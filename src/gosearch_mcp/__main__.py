@@ -3,7 +3,7 @@ import os
 
 from starlette.middleware import Middleware
 
-from gosearch_mcp.server import RequireBearerOnMCP, mcp
+from gosearch_mcp.server import LimitRequestBody, RequireBearerOnMCP, mcp
 
 
 def main() -> None:
@@ -21,6 +21,7 @@ def main() -> None:
             port=port,
             path="/mcp",
             middleware=[
+                Middleware(LimitRequestBody),
                 Middleware(
                     RequireBearerOnMCP,
                     resource_metadata_url=resource_metadata_url,
