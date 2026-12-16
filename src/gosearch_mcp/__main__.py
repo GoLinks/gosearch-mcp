@@ -20,6 +20,8 @@ def main() -> None:
             host=host,
             port=port,
             path="/mcp",
+            # Stateful mode keeps a session per request in memory until restart.
+            stateless_http=True,
             middleware=[
                 Middleware(
                     RequireBearerOnMCP,
